@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<plugin>
+  <extension id="openSourceInNeovim" point="org.protege.editor.core.application.EditorKitMenuAction">
+    <name value="Open Source in Neovim"/>
+    <toolTip value="Open the local file of the active ontology in Neovim"/>
+    <class value="local.protege.nvim.OpenSourceAction"/>
+    <path value="org.protege.editor.core.application.menu.FileMenu/SlotAB-F"/>
+    <editorKitId value="OWLEditorKit"/>
+  </extension>
+</plugin>

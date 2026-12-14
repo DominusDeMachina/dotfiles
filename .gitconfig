@@ -1,10 +1,11 @@
 [user]
 	name = Gennadiy Furduy
-	email = gfurduy@jhacorp.com
-	mail = gennadiyfurduy@gmail.com
-
+	email = gennadiyfurduy@gmail.com
 [core]
 	pager = delta
+	autocrlf = input
+[init]
+	defaultBranch = main
 
 [interactive]
 	diffFilter = delta --color-only
@@ -21,9 +22,3 @@
 
 [diff]
 	colorMoved = default
-[credential "https://github.com"]
-	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
-[credential "https://gist.github.com"]
-	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential

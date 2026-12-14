@@ -1,42 +1,40 @@
-tap "1password/tap", trusted: true
+tap "anomalyco/tap"
 tap "jesseduffield/lazydocker"
-tap "wix-incubator/brew", "https://github.com/wix-incubator/homebrew-brew.git"
+tap "reyamira/tap", "https://github.com/reyamira/homebrew-tap.git"
+tap "supabase/tap"
+tap "typewhisper/tap"
 tap "xykong/tap"
 tap "y3owk1n/tap"
 # Any-to-PostScript filter
 brew "a2ps"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3", link: true
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
-# Wrap Gemini CLI, Codex, Claude Code, Qwen Code as an API service
-brew "cliproxyapi", restart_service: :changed
 # Cross-platform make
 brew "cmake"
-# Dependency manager for Cocoa projects
-brew "cocoapods"
 # Modern, maintained replacement for ls
 brew "eza"
 # Simple, fast and user-friendly alternative to find
 brew "fd"
-# Play, record, convert, and stream select audio and video codecs
-brew "ffmpeg"
-# Banner-like program prints strings as ASCII art
-brew "figlet"
 # Monitor a directory for changes and run a shell command
 brew "fswatch"
 # Command-line fuzzy finder written in Go
 brew "fzf"
 # GitHub command-line tool
 brew "gh"
-# Interpreter for PostScript and PDF
-brew "ghostscript"
 # Syntax-highlighting pager for git and diff output
 brew "git-delta"
-# Audit git repos for secrets
-brew "gitleaks"
+# Terminal multiplexer
+brew "tmux"
+# Git status in tmux status bar
+brew "gitmux"
 # Render markdown on the CLI
 brew "glow"
+# Open source programming language to build simple/reliable/efficient software
+brew "go"
 # Low cost software radio platform
 brew "hackrf"
 # World's fastest and most advanced password recovery utility
@@ -45,22 +43,26 @@ brew "hashcat"
 brew "hcxtools"
 # Agent multiplexer that lives in your terminal
 brew "herdr"
+# Client library for huggingface.co hub
+brew "hf"
 # Improved top (interactive process viewer)
 brew "htop"
-# Tools and libraries to manipulate images in select formats
-brew "imagemagick"
 # Install and debug iPhone apps from the command-line
 brew "ios-deploy"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
 # Simple terminal UI for git commands
 brew "lazygit"
+# Cross-platform TUI database management tool
+brew "lazysql"
+# Portable Foreign Function Interface library
+brew "libffi"
 # Postgres C API library
-brew "libpq", link: true
+brew "libpq"
+# TIFF library and utilities
+brew "libtiff"
 # Find what models run on your hardware
 brew "llmfit"
-# Rainbows and unicorns in your console!
-brew "lolcat"
 # Polyglot runtime manager (asdf rust clone)
 brew "mise"
 # Fast TUI and CLI for browsing AI models, benchmarks, and coding agents
@@ -69,38 +71,42 @@ brew "models"
 brew "mole"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
-# Port scanning utility for large networks
-brew "nmap"
-# Create, run, and share large language models (LLMs)
-brew "ollama", restart_service: :changed
+# Manage multiple Node.js versions
+brew "nvm"
 # OCaml package manager
 brew "opam"
-# 7-Zip (high compression file archiver) implementation
-brew "p7zip"
+# Swiss-army knife of markup format conversion
+brew "pandoc"
+# Package compiler and linker metadata toolkit
+brew "pkgconf"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
-# Modern API client that lives in your terminal
-brew "posting"
-# SVG rendering tool and library
-brew "resvg"
-# Command-line toolbox for fancy output in the terminal
-brew "rich-cli"
+# Cross-platform library for audio I/O
+brew "portaudio"
+# Object-relational database system
+brew "postgresql@18", restart_service: :changed, link: true
+# Python version management
+brew "pyenv"
+# Ruby version manager
+brew "rbenv"
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
+# Safe, concurrent, practical language
+brew "rust"
 # Display and control your Android device
 brew "scrcpy"
+# Tool to convert Android sparse images to raw images and back
+brew "simg2img"
+# SOund eXchange: universal sound sample translator
+brew "sox"
 # Cross-shell prompt for astronauts
 brew "starship"
-# Strong open-source chess engine
-brew "stockfish"
-# General purpose fuzzy finder TUI
-brew "television"
+# Modern and pretty fancy file manager for the terminal
+brew "superfile"
 # Programmatically correct mistyped console commands
 brew "thefuck"
 # Official tldr client written in Rust
 brew "tlrc"
-# Terminal multiplexer
-brew "tmux"
 # Network diagnostic tool, inspired by mtr
 brew "trippy"
 # Extremely fast Python package installer and resolver, written in Rust
@@ -109,20 +115,38 @@ brew "uv"
 brew "watchman"
 # Internet file retriever
 brew "wget"
+# Port of OpenAI's Whisper model in C/C++
+brew "whisper.cpp"
 # JavaScript package manager
 brew "yarn"
 # Blazing fast terminal file manager written in Rust, based on async I/O
 brew "yazi"
-# Feature-rich command-line audio/video downloader
-brew "yt-dlp"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
 # Fish-like fast/unobtrusive autosuggestions for zsh
 brew "zsh-autosuggestions"
 # Fish shell like syntax highlighting for zsh
 brew "zsh-syntax-highlighting"
+# Password manager that keeps all passwords secure behind one password
+cask "1password"
 # Command-line interface for 1Password
-cask "1password/tap/1password-cli"
+cask "1password-cli"
+# Transfer files from and to an Android smartphone
+cask "android-file-transfer"
+# Android SDK component
+cask "android-platform-tools"
+# Tools for building Android applications
+cask "android-studio"
+# Tool to flash OS images to SD cards & USB drives
+cask "balenaetcher"
+# Display management tool
+cask "betterdisplay"
+# Scriptable scratchpad for developers
+cask "boop"
+# Universal database tool and SQL client
+cask "dbeaver-community"
+# Collaborative team software
+cask "figma"
 cask "flux-markdown"
 cask "font-fira-code-nerd-font"
 # Terminal emulator that uses platform-native UI and GPU acceleration
@@ -137,49 +161,56 @@ cask "microsoft-office"
 cask "microsoft-teams"
 # Keyboard driven navigation
 cask "y3owk1n/tap/neru", trusted: true
+# Open-source software for live streaming and screen recording
+cask "obs"
 # Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
+# Get up and running with large language models locally
+cask "ollama-app"
 # Finds large, unwanted files and deletes them
 cask "omnidisksweeper"
-# Verify system files structure, run miscellaneous maintenance and more
-cask "onyx"
+# AI coding agent desktop client
+cask "opencode-desktop"
+# Imaging utility to install operating systems to a microSD card
+cask "raspberry-pi-imager"
 # Control your tools with a few keystrokes
 cask "raycast"
-# Messaging app with a focus on speed and security
-cask "telegram"
+# .NET IDE
+cask "rider"
+# App that enables mouse-free UI interaction
+cask "shortcat"
+# Open-source BitTorrent client
+cask "transmission"
+# Speech-to-text and AI text processing
+cask "typewhisper/tap/typewhisper", trusted: true
 # Open-source code editor
 cask "visual-studio-code"
-# Menu bar toolkit with keep-awake, system monitor and volume mixer
-cask "vorssaint"
+# Multimedia player
+cask "vlc"
+# GPU-accelerated cross-platform terminal emulator and multiplexer
+cask "wezterm"
+# Connect to Windows
+cask "windows-app"
+# Photo viewer, image manager, image resiser and more
+cask "xnviewmp"
 # OpenJDK distribution from Azul
-cask "zulu@21"
-vscode "anthropic.claude-code"
-vscode "atlassian.atlascode"
-vscode "catppuccin.catppuccin-vsc"
-vscode "catppuccin.catppuccin-vsc-icons"
-vscode "davidanson.vscode-markdownlint"
-vscode "ms-azuretools.vscode-containers"
-vscode "ms-python.debugpy"
-vscode "ms-python.python"
-vscode "ms-python.vscode-pylance"
-vscode "ms-python.vscode-python-envs"
-vscode "ms-toolsai.jupyter"
-vscode "ms-toolsai.jupyter-keymap"
-vscode "ms-toolsai.jupyter-renderers"
-vscode "ms-toolsai.vscode-jupyter-cell-tags"
-vscode "ms-toolsai.vscode-jupyter-slideshow"
-vscode "ms-vscode-remote.remote-containers"
-vscode "redhat.vscode-yaml"
-vscode "vscodevim.vim"
+cask "zulu@17"
+go "github.com/air-verse/air"
+go "github.com/bootdotdev/bootdev"
+go "golang.org/x/tools/gopls"
+go "github.com/golang-migrate/migrate/v4/cmd/migrate"
+go "honnef.co/go/tools/cmd/staticcheck"
+go "github.com/a-h/templ/cmd/templ"
+cargo "lazynmap"
 uv "debugpy"
 uv "graphifyy"
 uv "harlequin[mysql,postgres]"
-uv "notebooklm-mcp-cli"
+uv "headroom-ai[all]"
+uv "meshtastic"
+uv "mistral-vibe"
 uv "posting"
 uv "ruff"
 uv "specify-cli", source: "git+https://github.com/github/spec-kit.git"
 npm "@swmansion/argent"
-
-# Installed third-party formulae omitted by Homebrew bundle dump.
-brew "jesseduffield/lazydocker/lazydocker"
-brew "wix-incubator/brew/applesimutils"
+npm "corepack"
+npm "expo"

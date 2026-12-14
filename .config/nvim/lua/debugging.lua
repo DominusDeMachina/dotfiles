@@ -1,0 +1,122 @@
+vim.pack.add({
+    "https://github.com/mfussenegger/nvim-dap",
+    "https://github.com/jbyuki/one-small-step-for-vimkind",
+})
+
+local dap = require("dap")
+local widgets = require("dap.ui.widgets")
+local data = vim.fn.stdpath("data") .. "/debug-adapters/"
+local function project_dir()
+    return vim.fs.root(0, { "package.json", "pyproject.toml", "go.mod", "Cargo.toml", ".git" })
+        or vim.fs.dirname(vim.api.nvim_buf_get_name(0))
+end
+
+dap.adapters.python = { type = "executable", command = vim.fn.expand("~/.local/bin/debugpy-adapter") }
+dap.configurations.python = { {
+    name = "Python: current file", type = "python", request = "launch",
+    program = "${file}", cwd = project_dir, console = "integratedTerminal",
+    pythonPath = function()
+        for _, dir in ipairs({ vim.env.VIRTUAL_ENV or "", project_dir() .. "/.venv", project_dir() .. "/venv" }) do
+            if dir ~= "" and vim.fn.executable(dir .. "/bin/python") == 1 then return dir .. "/bin/python" end
+        end
+        return vim.fn.exepath("python3")
+    end,
+} }
+
+dap.adapters.go = {
+    type = "server", host = "127.0.0.1", port = "${port}",
+    executable = { command = "dlv", args = { "dap", "--listen=127.0.0.1:${port}" } },
+}
+dap.configurations.go = {
+    { type = "go", request = "launch", name = "Go: package", mode = "debug", program = "${fileDirname}", cwd = project_dir },
+    { type = "go", request = "launch", name = "Go: package tests", mode = "test", program = "${fileDirname}", cwd = project_dir },
+}
+
+-- Build with debug symbols. Cargo reports the executable for the actual host, profile and target directory.
+local function rust_program()
+    local manifest = vim.fs.find("Cargo.toml", { path = vim.fs.dirname(vim.api.nvim_buf_get_name(0)), upward = true })[1]
+    local output = vim.fn.tempname()
+    local cmd = manifest and { "cargo", "build", "--bins", "--message-format=json-render-diagnostics", "--manifest-path", manifest }
+        or { "rustc", "-g", vim.api.nvim_buf_get_name(0), "-o", output }
+    local cwd = manifest and vim.fs.dirname(manifest) or project_dir()
+    return coroutine.create(function(co)
+        vim.system(cmd, { cwd = cwd, text = true }, vim.schedule_wrap(function(result)
+            if result.code ~= 0 then
+                vim.notify(result.stderr, vim.log.levels.ERROR)
+                coroutine.resume(co, dap.ABORT)
+                return
+            end
+            if not manifest then coroutine.resume(co, output); return end
+            local bins = {}
+            for line in result.stdout:gmatch("[^\n]+") do
+                local ok, artifact = pcall(vim.json.decode, line)
+                if ok and artifact.reason == "compiler-artifact" and type(artifact.executable) == "string" then
+                    table.insert(bins, artifact.executable)
+                end
+            end
+            if #bins == 1 then coroutine.resume(co, bins[1]); return end
+            if #bins == 0 then vim.notify("No Cargo binary target found"); coroutine.resume(co, dap.ABORT); return end
+            vim.ui.select(bins, { prompt = "Rust executable" }, function(bin) coroutine.resume(co, bin or dap.ABORT) end)
+        end))
+    end)
+end
+dap.adapters.lldb = { type = "executable", command = "/usr/bin/xcrun", args = { "lldb-dap" } }
+dap.configurations.rust = { { type = "lldb", request = "launch", name = "Rust: build and debug",
+    program = rust_program, cwd = project_dir } }
+
+for _, kind in ipairs({ "pwa-node", "pwa-chrome" }) do
+    dap.adapters[kind] = {
+        type = "server", host = "127.0.0.1", port = "${port}",
+        executable = { command = "node", args = { data .. "js-debug/src/dapDebugServer.js", "${port}", "127.0.0.1" } },
+    }
+end
+local browser = {
+    type = "pwa-chrome", request = "launch", name = "Chrome: development server", webRoot = project_dir,
+    url = function() return vim.fn.input("URL: ", "http://localhost:5173") end,
+}
+for _, ft in ipairs({ "javascript", "javascriptreact", "typescript", "typescriptreact" }) do
+    local node = {
+        type = "pwa-node", request = "launch", name = "Node: current file",
+        program = "${file}", cwd = project_dir, sourceMaps = true, console = "internalConsole",
+    }
+    if ft ~= "javascript" then node.runtimeArgs = { "--import", data .. "tsx/node_modules/tsx/dist/loader.mjs" } end
+    dap.configurations[ft] = { node, browser }
+end
+dap.configurations.html = { {
+    type = "pwa-chrome", request = "launch", name = "Chrome: current HTML file",
+    file = "${file}", webRoot = "${fileDirname}",
+}, browser }
+dap.configurations.css = { browser }
+
+local bash = data .. "bash/extension/"
+dap.adapters.bashdb = { type = "executable", command = "node", args = { bash .. "out/bashDebug.js" } }
+dap.configurations.sh = { {
+    type = "bashdb", request = "launch", name = "Bash: current script", program = "${file}", cwd = "${fileDirname}",
+    pathBash = "/opt/homebrew/bin/bash", pathBashdb = bash .. "bashdb_dir/bashdb",
+    pathBashdbLib = bash .. "bashdb_dir", pathCat = "/bin/cat", pathMkfifo = "/usr/bin/mkfifo",
+    pathPkill = "/usr/bin/pkill", terminalKind = "debugConsole", env = vim.empty_dict(), args = {},
+} }
+dap.configurations.bash = dap.configurations.sh
+
+local lua_dir = data .. "lua/extension"
+dap.adapters["lua-local"] = { type = "executable", command = "node", args = { lua_dir .. "/extension/debugAdapter.js" } }
+dap.adapters.nlua = { type = "server", host = "127.0.0.1", port = 8086 }
+dap.configurations.lua = {
+    { type = "lua-local", request = "launch", name = "LuaJIT: current file", extensionPath = lua_dir,
+        program = { lua = vim.fn.exepath("luajit"), file = "${file}" }, cwd = "${fileDirname}" },
+    { type = "nlua", request = "attach", name = "Neovim Lua: attach to :DebugLuaServer" },
+}
+vim.api.nvim_create_user_command("DebugLuaServer", function() require("osv").launch({ host = "127.0.0.1", port = 8086 }) end,
+    { desc = "Allow the other Neovim instance to debug this one" })
+
+local function map(key, action, desc) vim.keymap.set("n", key, action, { desc = desc }) end
+map("<F5>", dap.continue, "Start or continue debugging")
+map("<F9>", dap.toggle_breakpoint, "Toggle breakpoint")
+map("<F10>", dap.step_over, "Step over")
+map("<F11>", dap.step_into, "Step into")
+map("<S-F11>", dap.step_out, "Step out")
+map("<S-F5>", dap.terminate, "Stop debugging")
+map("<F8>", function() widgets.hover() end, "Inspect value under cursor")
+for name, widget in pairs({ DebugScopes = widgets.scopes, DebugFrames = widgets.frames }) do
+    vim.api.nvim_create_user_command(name, function() widgets.centered_float(widget) end, {})
+end

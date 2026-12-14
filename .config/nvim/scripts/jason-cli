@@ -1,0 +1,10 @@
+#!/bin/sh
+# A standalone Jason project can start directly in the Neovim terminal.
+case "$1" in
+    *.mas2j)
+        if [ "$#" -eq 1 ] && [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
+            set -- mas start "--mas2j=$1" --console
+        fi
+        ;;
+esac
+exec /usr/libexec/java_home -v '21+' --exec java -jar "$HOME/jason-bin-3.3.3/bin/jason" "$@"

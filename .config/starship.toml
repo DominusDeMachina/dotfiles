@@ -1,8 +1,15 @@
 # ~/.config/starship.toml
 
 format = """
-$directory$git_branch$git_state$git_status$nodejs$package
+$hostname$directory$git_branch$git_state$git_status$python$nodejs$package
 $character"""
+
+# ─── Hostname ─────────────────────────────────────────────
+[hostname]
+ssh_only = false
+trim_at = "."
+format = "[$hostname]($style) "
+style = "bold blue"
 
 # ─── Prompt character ─────────────────────────────────────
 [character]
@@ -55,7 +62,7 @@ display_private = false
 
 # ─── Отключаем лишнее ─────────────────────────────────────
 [python]
-disabled = true
+format = '[(\($virtualenv\) )]($style)'
 
 [ruby]
 disabled = true

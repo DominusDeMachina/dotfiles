@@ -1,0 +1,11 @@
+{
+  "grammars": [{
+    "name": "jacamo",
+    "camelcase": "JaCaMo",
+    "scope": "source.jacamo",
+    "path": ".",
+    "file-types": ["jcm"],
+    "highlights": "queries/highlights.scm"
+  }],
+  "metadata": { "version": "0.1.0" }
+}

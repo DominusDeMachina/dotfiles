@@ -36,18 +36,23 @@ alias lx='eza -lbhHigUmuSa@ --time-style=long-iso --git --color-scale'
 alias f='fuck'
 alias v='nvim'
 alias lg='lazygit'
-alias ccd='claude --dangerously-skip-permissions'
-
-# React Native — full clean (node_modules + pods + xcode env + watchman + metro)
-alias rnfullclean='rm -rf node_modules ios/Pods && yarn && watchman watch-del-all && z ios && pod install --repo-update && rm -rf .xcode.env.local && z ..'
+alias y='yazi'
 
 eval $(thefuck --alias)
 eval "$(zoxide init zsh)"
 
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home
 export ANDROID_HOME=$HOME/Library/Android/sdk
 export PATH=$PATH:$ANDROID_HOME/emulator
 export PATH=$PATH:$ANDROID_HOME/platform-tools
+
+# --- nvm (replaced by mise; kept commented in case you need to roll back) ---
+# export NVM_DIR="$HOME/.nvm"
+#   [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"  # This loads nvm
+#   [ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
+
+# --- mise (manages node + other tool versions; reads .mise.toml/.tool-versions/.nvmrc) ---
+eval "$(mise activate zsh)"
 
 export PATH="/opt/homebrew/opt/dotnet@8/bin:$PATH"
 
@@ -60,10 +65,28 @@ export FZF_DEFAULT_OPTS=" \
 --color=border:#313244,label:#cdd6f4"
 source /Users/gennadiyfurduy/.config/op/plugins.sh
 
-# ─── Runtime manager (mise) ───────────────────────────────
-# Handles Node + Python + Ruby + Java. Reads .tool-versions, .nvmrc,
-# .ruby-version, .python-version automatically on cd.
-eval "$(mise activate zsh)"
+# Auto-switch Node versions based on .nvmrc  (now handled by mise — block disabled)
+# autoload -U add-zsh-hook
+# load-nvmrc() {
+#   local nvmrc_path="$(nvm_find_nvmrc)"
+#
+#   if [ -n "$nvmrc_path" ]; then
+#     local nvmrc_node_version=$(nvm version "$(cat "${nvmrc_path}")")
+#     local nvm_current_version=$(nvm version)
+#
+#     if [ "$nvmrc_node_version" = "N/A" ]; then
+#       nvm install
+#     elif [ "$nvmrc_node_version" != "$nvm_current_version" ]; then
+#       nvm use
+#     fi
+#   elif [ -n "$(PWD=$OLDPWD nvm_find_nvmrc)" ] && [ "$(nvm version)" != "$(nvm version default)" ]; then
+#     echo "Reverting to nvm default version"
+#     nvm use default
+#   fi
+# }
+# add-zsh-hook chpwd load-nvmrc
+# load-nvmrc
+eval "$(rbenv init -)"
 
 # End of Docker CLI completions
 export PATH="$HOME/.local/bin:$HOME/worldbanc/private/bin:$PATH"
@@ -77,6 +100,9 @@ export PATH="$HOME/.local/bin:$HOME/worldbanc/private/bin:$PATH"
 [[ ! -r '/Users/gennadiyfurduy/.opam/opam-init/init.zsh' ]] || source '/Users/gennadiyfurduy/.opam/opam-init/init.zsh' > /dev/null 2> /dev/null
 # END opam configuration
 #
+#  export PYENV_ROOT="$HOME/.pyenv"
+  export PATH="$PYENV_ROOT/bin:$PATH"
+  eval "$(pyenv init -)"
 
 brew() {
   command brew "$@"
@@ -109,25 +135,33 @@ ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=240'
 
 eval "$(starship init zsh)"
 alias dotfiles='git --git-dir=$HOME/.dotfiles/ --work-tree=$HOME'
+# The following lines have been added by Docker Desktop to enable Docker CLI completions.
+fpath=(/Users/gennadiyfurduy/.docker/completions $fpath)
+autoload -Uz compinit
+compinit
+# End of Docker CLI completions
 
-# Pi
-export PATH="/Users/gennadiyfurduy/.local/share/mise/installs/node/24.15.0/bin:$PATH"
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/gennadiyfurduy/.lmstudio/bin"
+# End of LM Studio CLI section
 
-# bun completions
-[ -s "/Users/gennadiyfurduy/.bun/_bun" ] && source "/Users/gennadiyfurduy/.bun/_bun"
+#it's for oh-my-pi
+eval "$(omp completions zsh)"
+
+# Run Codex through Headroom with telemetry disabled
+alias cx='codex'
+
+# Run Claude through Headroom with permissions skipped
+alias cc='claude --dangerously-skip-permissions'
+
+# Run pi with local Ollama
+alias pil='ollama launch pi --model qwen3.6'
 
 # bun
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-# opencode
-export PATH=/Users/gennadiyfurduy/.opencode/bin:$PATH
+#boot.dev
 
-#yazi
-function y() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	command yazi "$@" --cwd-file="$tmp"
-	IFS= read -r -d '' cwd < "$tmp"
-	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
-	command rm -f -- "$tmp"
-}
+
+export PATH="$HOME/go/bin:$PATH"
