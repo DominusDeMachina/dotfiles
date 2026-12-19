@@ -12,6 +12,10 @@
       "rev": "ab9617d6f61075aec53d648416d61aa9c0b1f8cf",
       "src": "https://github.com/ibhagwan/fzf-lua"
     },
+    "intellij-lsp.nvim": {
+      "rev": "ceed046c2e058696d20c30744bb6325cb430db3f",
+      "src": "https://github.com/JetBrains/intellij-lsp.nvim"
+    },
     "jason.nvim": {
       "rev": "b61fa768f9566b8ccfe7862678a6bb43c89e825d",
       "src": "https://github.com/RayIci/jason.nvim"
