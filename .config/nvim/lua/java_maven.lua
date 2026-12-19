@@ -131,3 +131,5 @@ end, {
             { "clean", "validate", "compile", "test", "package", "verify", "install", "dependency:tree" })
     end,
 })
+
+require("java_diagnostics").setup(jdk21 or vim.fs.dirname(vim.fs.dirname(java)))
