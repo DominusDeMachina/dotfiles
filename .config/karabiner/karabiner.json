@@ -4,6 +4,29 @@
             "complex_modifications": {
                 "rules": [
                     {
+                        "description": "Control + Command + Q: Lock Screen and turn off displays",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "q",
+                                    "modifiers": {
+                                        "mandatory": ["control", "command"],
+                                        "optional": ["caps_lock"]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "key_code": "q",
+                                        "modifiers": ["left_control", "left_command"],
+                                        "repeat": false
+                                    },
+                                    { "shell_command": "/bin/sleep 1 && /usr/bin/pmset displaysleepnow" }
+                                ]
+                            }
+                        ]
+                    },
+                    {
                         "description": "Assign cmd opt ctrl shift to f d s a",
                         "enabled": false,
                         "manipulators": [
