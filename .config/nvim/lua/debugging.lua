@@ -94,6 +94,16 @@ dap.listeners.after.event_initialized.hermes = function(session)
     end
 end
 
+-- DebugScopes otherwise runs all global getters, even after a step invalidates
+-- their references. Leave the Hermes getter previews expandable on demand.
+dap.listeners.before.variables.hermes = function(session, err, response)
+    if not session.adapter.hermes or err or not response then return end
+    for _, variable in ipairs(response.variables or {}) do
+        local hint = variable.presentationHint
+        if type(hint) == "table" then hint.lazy = nil end
+    end
+end
+
 -- Hermes reports a breakpoint as a pause on its single JS thread. nvim-dap
 -- would otherwise skip the jump to the source line and the request for scopes.
 dap.listeners.before.event_stopped.hermes = function(session, event)
