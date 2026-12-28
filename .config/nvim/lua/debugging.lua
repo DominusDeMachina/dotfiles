@@ -104,6 +104,42 @@ dap.listeners.before.variables.hermes = function(session, err, response)
     end
 end
 
+-- Wait for nvim-dap to select a frame and receive its scopes. The sidebar
+-- refreshes itself on subsequent steps and keeps focus in the source file.
+local function close_hermes_scopes(session)
+    if session.hermes_scopes then
+        session.hermes_scopes.close()
+        session.hermes_scopes = nil
+    end
+end
+
+dap.listeners.after.scopes.hermes = function(session, err, response)
+    if not session.adapter.hermes or err or not response then return end
+    vim.schedule(function()
+        if session.closed or session ~= dap.session() or not session.stopped_thread_id then return end
+        if not session.current_frame or session.current_frame.scopes ~= response.scopes then return end
+        local view = session.hermes_scopes
+        if view and view.win and vim.api.nvim_win_is_valid(view.win) then return end
+        local width = math.min(80, math.floor(vim.o.columns / 3))
+        local split = vim.o.columns >= 100 and ("botright %dvsplit"):format(width) or "botright 9split"
+        view = widgets.sidebar(widgets.scopes, { wrap = false }, split)
+        session.hermes_scopes = view
+        session.on_close.hermes_scopes = vim.schedule_wrap(close_hermes_scopes)
+        local buf, win = view.open()
+        vim.bo[buf].bufhidden = "wipe"
+        vim.wo[win].winfixbuf = true
+        vim.wo[win].winbar = " Hermes  /  Scopes"
+    end)
+end
+
+-- Keep the same window during quick steps, hide it when execution resumes.
+dap.listeners.after.event_continued.hermes = function(session)
+    if not session.hermes_scopes then return end
+    vim.defer_fn(function()
+        if not session.stopped_thread_id then close_hermes_scopes(session) end
+    end, 300)
+end
+
 -- Hermes reports a breakpoint as a pause on its single JS thread. nvim-dap
 -- would otherwise skip the jump to the source line and the request for scopes.
 dap.listeners.before.event_stopped.hermes = function(session, event)
@@ -162,6 +198,11 @@ map("<S-F5>", function()
     if session and session.adapter.hermes then return dap.disconnect({ terminateDebuggee = false }) end
     dap.terminate()
 end, "Stop debugging")
+-- Herdr can deliver Shift-F5 and Shift-F11 as the higher function keys.
+if vim.env.HERDR_ENV == "1" then
+    vim.keymap.set("n", "<F17>", "<S-F5>", { remap = true, desc = "Stop debugging (Herdr)" })
+    vim.keymap.set("n", "<F23>", "<S-F11>", { remap = true, desc = "Step out (Herdr)" })
+end
 map("<F8>", function() widgets.hover() end, "Inspect value under cursor")
 for name, widget in pairs({ DebugScopes = widgets.scopes, DebugFrames = widgets.frames }) do
     vim.api.nvim_create_user_command(name, function() widgets.centered_float(widget) end, {})
