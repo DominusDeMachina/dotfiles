@@ -162,6 +162,11 @@ end
 local function open_panels(session)
     if session.closed or session ~= dap.session() or not session.stopped_thread_id or not session.current_frame then return end
     if panels and panels.session ~= session then close_panels(panels.session) end
+    if session.f5_duplicate then
+        local win = session.f5_duplicate()
+        session.f5_duplicate = nil
+        if win and api.nvim_get_current_win() ~= win then pcall(api.nvim_win_hide, win) end
+    end
     if not panels then
         panels = { session = session }
         session.on_close.auto_panels = vim.schedule_wrap(close_panels)
