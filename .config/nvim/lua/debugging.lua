@@ -104,41 +104,80 @@ dap.listeners.before.variables.hermes = function(session, err, response)
     end
 end
 
--- Wait for nvim-dap to select a frame and receive its scopes. The sidebar
--- refreshes itself on subsequent steps and keeps focus in the source file.
-local function close_hermes_scopes(session)
-    if session.hermes_scopes then
-        session.hermes_scopes.close()
-        session.hermes_scopes = nil
+-- Share the native widgets across adapters. Scopes arrives after the jump to
+-- the source, so opening the panels here keeps the cursor in the editor.
+local api = vim.api
+local panels
+local function visible(view)
+    return view and view.win and api.nvim_win_is_valid(view.win) and api.nvim_win_get_buf(view.win) == view.buf
+end
+
+local function close_panels(session)
+    if not panels or panels.session ~= session then return end
+    local old = panels
+    panels = nil
+    if old.frames then pcall(old.frames.close) end
+    if old.scopes then pcall(old.scopes.close) end
+    -- Hide the REPL without deleting its output or command history.
+    if visible(old.repl) then dap.repl.close({ mode = "toggle" }) end
+end
+
+local function open_panels(session)
+    if session.closed or session ~= dap.session() or not session.stopped_thread_id or not session.current_frame then return end
+    if panels and panels.session ~= session then close_panels(panels.session) end
+    if not panels then
+        panels = { session = session }
+        session.on_close.auto_panels = vim.schedule_wrap(close_panels)
+    end
+    local title = session.adapter.hermes and "Hermes" or session.config.type or "Debug"
+    local function label(win, name)
+        vim.wo[win].winbar = " " .. title:gsub("%%", "%%%%") .. "  /  " .. name
+    end
+    local function sidebar(key, name, command)
+        if visible(panels[key]) then return end
+        local view = widgets.sidebar(widgets[key], { wrap = false }, command)
+        panels[key] = view
+        local buf, win = view.open()
+        -- "wipe" makes the standard Frames widget close when choosing a frame.
+        vim.bo[buf].bufhidden = key == "frames" and "delete" or "wipe"
+        vim.wo[win].winfixbuf = true
+        label(win, name)
+    end
+    local wide = vim.o.columns >= 100
+    local width = math.min(80, math.floor(vim.o.columns / 3))
+    local height = math.min(12, math.max(3, math.floor(vim.o.lines / 5)))
+    if not visible(panels.repl) then
+        local buf, win = dap.repl.open({}, ("botright %dsplit"):format(height))
+        panels.repl = { buf = buf, win = win }
+        label(win, "REPL")
+    end
+    sidebar("scopes", "Scopes", wide and ("botright %dvsplit"):format(width) or ("botright %dsplit"):format(height))
+    if not visible(panels.frames) then
+        api.nvim_win_call(panels.scopes.win, function()
+            sidebar("frames", "Frames", wide and "belowright split" or "rightbelow vsplit")
+        end)
     end
 end
 
-dap.listeners.after.scopes.hermes = function(session, err, response)
-    if not session.adapter.hermes or err or not response then return end
-    vim.schedule(function()
-        if session.closed or session ~= dap.session() or not session.stopped_thread_id then return end
-        if not session.current_frame or session.current_frame.scopes ~= response.scopes then return end
-        local view = session.hermes_scopes
-        if view and view.win and vim.api.nvim_win_is_valid(view.win) then return end
-        local width = math.min(80, math.floor(vim.o.columns / 3))
-        local split = vim.o.columns >= 100 and ("botright %dvsplit"):format(width) or "botright 9split"
-        view = widgets.sidebar(widgets.scopes, { wrap = false }, split)
-        session.hermes_scopes = view
-        session.on_close.hermes_scopes = vim.schedule_wrap(close_hermes_scopes)
-        local buf, win = view.open()
-        vim.bo[buf].bufhidden = "wipe"
-        vim.wo[win].winfixbuf = true
-        vim.wo[win].winbar = " Hermes  /  Scopes"
-    end)
+dap.listeners.after.scopes.auto_panels = function(session, _, _, request)
+    if session.current_frame and session.current_frame.id == request.frameId then
+        vim.schedule(function() open_panels(session) end)
+    end
 end
 
--- Keep the same window during quick steps, hide it when execution resumes.
-dap.listeners.after.event_continued.hermes = function(session)
-    if not session.hermes_scopes then return end
+-- Some adapters acknowledge "continue" without a continued event. A quick
+-- step can send both a continued and a stopped event; keep the same windows.
+local function on_resume(session)
+    if not panels or panels.session ~= session then return end
     vim.defer_fn(function()
-        if not session.stopped_thread_id then close_hermes_scopes(session) end
-    end, 300)
+        if not session.stopped_thread_id then close_panels(session) end
+    end, 200)
 end
+for _, event in ipairs({ "event_continued", "continue", "next", "stepIn", "stepOut" }) do
+    dap.listeners.after[event].auto_panels = on_resume
+end
+dap.listeners.after.event_exited.auto_panels = close_panels
+dap.listeners.after.event_terminated.auto_panels = close_panels
 
 -- Hermes reports a breakpoint as a pause on its single JS thread. nvim-dap
 -- would otherwise skip the jump to the source line and the request for scopes.
