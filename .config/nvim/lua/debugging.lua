@@ -83,6 +83,25 @@ for _, kind in ipairs({ "pwa-node", "pwa-chrome" }) do
         executable = { command = "node", args = { data .. "js-debug/src/dapDebugServer.js", "${port}", "127.0.0.1" } },
     }
 end
+
+local hermes = { type = "hermes", request = "attach", name = "React Native: attach to Hermes" }
+dap.adapters.hermes = require("hermes").adapter
+
+dap.listeners.after.event_initialized.hermes = function(session)
+    if session.adapter.hermes and session.parent and not session.hermes_connected then
+        session.hermes_connected = true
+        vim.notify("Hermes attached · " .. session.adapter.hermes)
+    end
+end
+
+-- Hermes reports a breakpoint as a pause on its single JS thread. nvim-dap
+-- would otherwise skip the jump to the source line and the request for scopes.
+dap.listeners.before.event_stopped.hermes = function(session, event)
+    if session.adapter.hermes and event.reason == "pause" and event.threadId ~= nil then
+        event.allThreadsStopped = true
+    end
+end
+
 local browser = {
     type = "pwa-chrome", request = "launch", name = "Chrome: development server", webRoot = project_dir,
     url = function() return vim.fn.input("URL: ", "http://localhost:5173") end,
@@ -93,7 +112,7 @@ for _, ft in ipairs({ "javascript", "javascriptreact", "typescript", "typescript
         program = "${file}", cwd = project_dir, sourceMaps = true, console = "internalConsole",
     }
     if ft ~= "javascript" then node.runtimeArgs = { "--import", data .. "tsx/node_modules/tsx/dist/loader.mjs" } end
-    dap.configurations[ft] = { node, browser }
+    dap.configurations[ft] = { node, browser, hermes }
 end
 dap.configurations.html = { {
     type = "pwa-chrome", request = "launch", name = "Chrome: current HTML file",
@@ -128,12 +147,24 @@ map("<F9>", dap.toggle_breakpoint, "Toggle breakpoint")
 map("<F10>", dap.step_over, "Step over")
 map("<F11>", dap.step_into, "Step into")
 map("<S-F11>", dap.step_out, "Step out")
-map("<S-F5>", dap.terminate, "Stop debugging")
+map("<S-F5>", function()
+    local session = dap.session()
+    if session and session.adapter.hermes then return dap.disconnect({ terminateDebuggee = false }) end
+    dap.terminate()
+end, "Stop debugging")
 map("<F8>", function() widgets.hover() end, "Inspect value under cursor")
 for name, widget in pairs({ DebugScopes = widgets.scopes, DebugFrames = widgets.frames }) do
     vim.api.nvim_create_user_command(name, function() widgets.centered_float(widget) end, {})
 end
 
 vim.api.nvim_create_user_command("Hermes", function(opts)
-    require("hermes")(opts.args)
+    require("hermes").devtools(opts.args)
 end, { nargs = "?", desc = "Open React Native DevTools via local Metro [port]" })
+
+vim.api.nvim_create_user_command("HermesAttach", function(opts)
+    if dap.session() then
+        vim.notify("Stop the active debug session first", vim.log.levels.WARN)
+        return
+    end
+    dap.run(vim.tbl_extend("force", hermes, { port = opts.args }))
+end, { nargs = "?", desc = "Attach nvim-dap to Hermes via local Metro [port]" })
