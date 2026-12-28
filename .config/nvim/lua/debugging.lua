@@ -70,7 +70,15 @@ end
 
 -- Системный LLDB через xcrun обслуживает Swift и Rust.
 dap.adapters.lldb = { type = "executable", command = "/usr/bin/xcrun", args = { "lldb-dap" } }
+-- SwiftPM, отдельные Swift-файлы и приложения Xcode собираются перед запуском LLDB.
+dap.adapters.swift_native = function(callback, config)
+    require("swift_debug").prepare(callback, config)
+end
 dap.configurations.swift = { {
+    name = "Swift: build and debug", type = "swift_native", request = "launch", program = "${file}",
+} }
+-- Ручной выбор уже собранного исполняемого файла остаётся отдельной командой.
+local swift_executable = {
     type = "lldb", request = "launch", name = "Swift: debug a macOS executable",
     -- В Swift Package Manager запускаем программу из корня пакета.
     cwd = function() return vim.fs.root(0, "Package.swift") or project_dir() end,
@@ -84,7 +92,11 @@ dap.configurations.swift = { {
         vim.notify("Select a built macOS executable", vim.log.levels.WARN)
         return dap.ABORT
     end,
-} }
+}
+api.nvim_create_user_command("DebugSwiftExecutable", function()
+    if dap.session() then return vim.notify("Stop the active debug session first", vim.log.levels.WARN) end
+    dap.run(swift_executable)
+end, { desc = "Debug an existing Swift macOS executable" })
 -- Сначала вызываем rust_program, затем передаём его результат LLDB.
 dap.configurations.rust = { { type = "lldb", request = "launch", name = "Rust: build and debug",
     program = rust_program, cwd = project_dir } }
