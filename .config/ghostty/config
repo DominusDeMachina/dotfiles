@@ -1,5 +1,7 @@
 # Canonical Ghostty configuration. Keep settings here to avoid macOS overrides.
 font-family = FiraCode Nerd Font Mono
+# Let Neovim diagnostic icons use the spare cell in the sign column.
+font-codepoint-map = U+F057,U+F071,U+F05A,U+F0EB=FiraCode Nerd Font
 font-size = 16
 theme = Catppuccin Mocha
 keybind = delete=text:\x08
