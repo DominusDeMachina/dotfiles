@@ -24,7 +24,7 @@ vim.api.nvim_create_autocmd("User", {
 
 local parsers = {
     "typescript", "tsx", "javascript", "json", "python", "bash", "rust",
-    "html", "css", "dockerfile", "go",
+    "html", "css", "dockerfile", "go", "swift", "kotlin",
     "sparql", "turtle", "xml", "java", "sql", "jason", "jacamo",
 }
 
@@ -55,7 +55,7 @@ vim.api.nvim_create_autocmd("FileType", {
     pattern = {
         "typescript", "typescriptreact", "javascript", "javascriptreact", "json", "python",
         "sh", "bash", "rust", "html", "css", "dockerfile", "go",
-        "java", "xml", "sparql", "turtle", "ntriples", "owl", "owlxml", "rdfxml", "jason", "jacamo",
+        "swift", "kotlin", "java", "xml", "sparql", "turtle", "ntriples", "owl", "owlxml", "rdfxml", "jason", "jacamo",
     },
     desc = "Enable Tree-sitter highlighting",
     callback = function(event)

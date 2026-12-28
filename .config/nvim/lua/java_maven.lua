@@ -62,7 +62,7 @@ if vim.env.NVIM_JAVA_LSP == "jdtls" then
 else
     vim.pack.add({ "https://github.com/JetBrains/intellij-lsp.nvim" })
     require("intellij-lsp").setup({
-        filetypes = { "java" },
+        filetypes = { "java", "kotlin" },
         default_sdk = jdk21,
         colorscheme = false,
         git = false,
@@ -74,6 +74,7 @@ else
         enter_accepts_completion = false,
         signature_help = false,
         on_attach = function(_, buf)
+            if vim.bo[buf].filetype ~= "java" then return end
             vim.api.nvim_buf_create_user_command(buf, "DebugTest", "IntellijLspTestDebug", {})
             vim.api.nvim_buf_create_user_command(buf, "DebugTestClass", function()
                 -- The IntelliJ command picks the enclosing method unless invoked on the class.

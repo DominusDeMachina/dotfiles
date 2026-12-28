@@ -61,6 +61,19 @@ local function rust_program()
     end)
 end
 dap.adapters.lldb = { type = "executable", command = "/usr/bin/xcrun", args = { "lldb-dap" } }
+dap.configurations.swift = { {
+    type = "lldb", request = "launch", name = "Swift: debug a macOS executable",
+    cwd = function() return vim.fs.root(0, "Package.swift") or project_dir() end,
+    program = function()
+        local root = vim.fs.root(0, "Package.swift")
+        local dir = root and (root .. "/.build/debug/") or (project_dir() .. "/")
+        local path = vim.fn.input("Swift executable: ", dir, "file")
+        if path == "" or path == dir then return dap.ABORT end
+        if vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0 then return path end
+        vim.notify("Select a built macOS executable", vim.log.levels.WARN)
+        return dap.ABORT
+    end,
+} }
 dap.configurations.rust = { { type = "lldb", request = "launch", name = "Rust: build and debug",
     program = rust_program, cwd = project_dir } }
 
@@ -120,3 +133,7 @@ map("<F8>", function() widgets.hover() end, "Inspect value under cursor")
 for name, widget in pairs({ DebugScopes = widgets.scopes, DebugFrames = widgets.frames }) do
     vim.api.nvim_create_user_command(name, function() widgets.centered_float(widget) end, {})
 end
+
+vim.api.nvim_create_user_command("Hermes", function(opts)
+    require("hermes")(opts.args)
+end, { nargs = "?", desc = "Open React Native DevTools via local Metro [port]" })
