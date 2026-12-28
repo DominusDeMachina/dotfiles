@@ -287,7 +287,17 @@ end, { desc = "Allow the other Neovim instance to debug this one" })
 -- Все клавиши отладки работают в Normal mode и имеют подсказки для поиска.
 local function map(key, action, desc) vim.keymap.set("n", key, action, { desc = desc }) end
 -- F5 запускает или продолжает отладку, F9 управляет точками останова, F10/F11 делают шаги.
-map("<F5>", dap.continue, "Start or continue debugging")
+map("<F5>", function()
+    -- Активная сессия всегда получает Continue, даже после перехода в другой буфер.
+    if dap.session() then return dap.continue() end
+    local ft = vim.bo.filetype
+    local jvm = (ft == "java" or ft == "kotlin") and vim.env.NVIM_JAVA_LSP ~= "jdtls"
+    if (jvm or ft == "swift") and vim.bo.modified then
+        return vim.notify("Save the file before debugging", vim.log.levels.WARN)
+    end
+    if jvm then return require("jvm_debug").start() end
+    dap.continue()
+end, "Start or continue debugging")
 map("<F9>", dap.toggle_breakpoint, "Toggle breakpoint")
 map("<F10>", dap.step_over, "Step over")
 map("<F11>", dap.step_into, "Step into")
