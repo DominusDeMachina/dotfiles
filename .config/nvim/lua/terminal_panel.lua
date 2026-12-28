@@ -1,5 +1,6 @@
 local M = {}
 
+-- Скрыть панель, оставив хотя бы одно окно во вкладке.
 local function hide(win)
     if vim.fn.winnr("$") == 1 then
         vim.cmd.enew()
@@ -8,6 +9,7 @@ local function hide(win)
     end
 end
 
+-- Повторно использовать буфер, только пока жив его процесс. Видимую панель скрыть.
 local function reopen_or_hide(buf, split)
     if not buf or not vim.api.nvim_buf_is_valid(buf) then return false end
 
@@ -26,12 +28,14 @@ local function reopen_or_hide(buf, split)
     return true
 end
 
+-- Привязать терминал к вкладке, в том числе для задач Maven. Двойной Esc скрывает его.
 function M.attach(buf)
     vim.t.terminal_panel_buf = buf
     vim.bo[buf].bufhidden = "hide"
     vim.keymap.set("t", "<Esc><Esc>", M.toggle, { buffer = buf, desc = "Hide terminal panel" })
 end
 
+-- Переключать горизонтальную панель высотой в 14 строк и возвращать фокус в терминал.
 function M.toggle()
     if reopen_or_hide(vim.t.terminal_panel_buf, "botright 14split") then return end
     vim.cmd("botright 14split | terminal")
@@ -39,6 +43,7 @@ function M.toggle()
     vim.cmd.startinsert()
 end
 
+-- Идентификатор панели учитывает вкладку, программу и проект. Размер зависит от высоты экрана.
 function M.toggle_chat(command)
     local context = require("chat_context")
     local root = context.root()
@@ -50,6 +55,7 @@ function M.toggle_chat(command)
         return
     end
 
+    -- Передать дочернему процессу адрес этого Neovim и номер вкладки для чтения контекста.
     local env = { NVIM_CHAT_SERVER = vim.v.servername, NVIM_CHAT_TAB = tostring(vim.api.nvim_get_current_tabpage()) }
     vim.cmd("botright " .. height .. "new")
     local buf = vim.api.nvim_get_current_buf()
@@ -61,6 +67,7 @@ function M.toggle_chat(command)
     vim.t[slot] = buf
     vim.b[buf].chat_project = root
     vim.bo[buf].bufhidden = "hide"
+    -- F6 скрывает чат из Terminal и Normal без завершения процесса.
     vim.keymap.set({ "n", "t" }, "<F6>", function()
         hide(vim.api.nvim_get_current_win())
     end, { buffer = buf, desc = "Hide chat panel" })

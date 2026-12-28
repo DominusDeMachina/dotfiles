@@ -1,10 +1,13 @@
 local M = {}
 
+-- Команда gs показывает символы активного документа перед остальными файлами проекта.
 function M.open()
     local fzf = require("fzf-lua")
     local buf = vim.api.nvim_get_current_buf()
-    local uri = vim.uri_from_bufnr(buf)
+    local uri = vim.uri.from_buf(buf)
     local cwd = vim.fn.getcwd()
+
+    -- Без поддержки workspace/symbol ограничиться поиском внутри документа.
     local function supports(method)
         return #vim.lsp.get_clients({ bufnr = buf, method = method }) > 0
     end
@@ -13,16 +16,36 @@ function M.open()
         return fzf.lsp_document_symbols({ jump1 = false })
     end
 
+    -- Пока ждали ответы LSP, пользователь мог переключиться в другое окно.
     local function open_picker(documents)
         if vim.api.nvim_get_current_buf() ~= buf then return end
-        local cancel
+        local cancel, generation = nil, 0
+        local paths = {}
+
+        -- При закрытии окна или новом запросе отменить предыдущую работу.
+        -- Счётчик защищает и от ответов, уже находящихся в очереди Neovim.
+        local function stop()
+            generation = generation + 1
+            if cancel then cancel() end
+            cancel = nil
+        end
+
+        -- FzfLua вызывает источник заново по мере ввода строки поиска.
         fzf.fzf_live(function(args)
             local query = args[1] or ""
+            -- Сначала отдать локальные совпадения, не дожидаясь остальных серверов.
             return function(emit)
-                if cancel then cancel() end
+                stop()
+                local request = generation
                 local seen = {}
+                -- Вычислять относительный путь один раз на файл. Если несколько
+                -- серверов вернули один и тот же символ, показать его только один раз.
                 local function emit_item(item)
-                    local path = vim.fs.relpath(cwd, item.filename) or item.filename
+                    local path = paths[item.filename]
+                    if not path then
+                        path = vim.fs.relpath(cwd, item.filename) or item.filename
+                        paths[item.filename] = path
+                    end
                     local entry = ("%s:%d:%d: %s"):format(path, item.lnum, item.col, item.text)
                     if not seen[entry] then
                         seen[entry] = true
@@ -32,7 +55,9 @@ function M.open()
 
                 local matches = query == "" and documents or vim.fn.matchfuzzy(documents, query, { key = "text" })
                 for _, item in ipairs(matches) do emit_item(item) end
+                -- Преобразовать позиции каждого сервера с учётом его кодировки.
                 cancel = vim.lsp.buf_request_all(buf, "workspace/symbol", { query = query }, function(responses)
+                    if request ~= generation then return end
                     local project = {}
                     for id, response in pairs(responses) do
                         local client = vim.lsp.get_client_by_id(id)
@@ -40,7 +65,7 @@ function M.open()
                             local locations = {}
                             for _, symbol in ipairs(response.result) do
                                 local loc = symbol.location
-                                if loc.range and (loc.uri ~= uri or #documents == 0) then
+                                if loc and loc.range and (loc.uri ~= uri or #documents == 0) then
                                     locations[#locations + 1] = { uri = loc.uri, range = loc.range, name = symbol.name }
                                 end
                             end
@@ -56,17 +81,20 @@ function M.open()
                 end)
             end
         end, {
+            -- Отключить пересортировку, чтобы текущий документ оставался первым.
             prompt = "Symbols> ",
             cwd = cwd,
             previewer = "builtin",
             actions = { ["enter"] = fzf.actions.file_edit },
             fzf_opts = { ["--no-sort"] = true },
-            winopts = { on_close = function() if cancel then cancel() end end },
+            winopts = { on_close = stop },
         })
     end
 
+    -- Запросить список символов файла один раз на весь сеанс поиска.
     if not supports("textDocument/documentSymbol") then return open_picker({}) end
     vim.lsp.buf_request_all(buf, "textDocument/documentSymbol", { textDocument = { uri = uri } }, function(responses)
+        if vim.api.nvim_get_current_buf() ~= buf then return end
         local documents = {}
         for id, response in pairs(responses) do
             local client = vim.lsp.get_client_by_id(id)

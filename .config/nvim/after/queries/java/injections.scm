@@ -1,4 +1,6 @@
 ; extends
+; Дополнить штатные правила Java. Первый аргумент JDBC может содержать
+; строку или конкатенацию. Директива из treesitter.lua собирает фрагменты SQL.
 
 ((method_invocation
   name: (identifier) @_method

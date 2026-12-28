@@ -1,5 +1,7 @@
 <?xml version="1.0"?>
 <plugin>
+  <!-- manifest.mf задаёт имя и версию пакета OSGi и его зависимости от Swing, Protégé и OWL API. -->
+  <!-- Добавляем Open Source in Neovim в File для редактора OWL. -->
   <extension id="openSourceInNeovim" point="org.protege.editor.core.application.EditorKitMenuAction">
     <name value="Open Source in Neovim"/>
     <toolTip value="Open the local file of the active ontology in Neovim"/>

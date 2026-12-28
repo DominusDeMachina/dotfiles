@@ -1,5 +1,5 @@
 #!/bin/sh
-# A standalone Jason project can start directly in the Neovim terminal.
+# Проекты без Gradle запускаем прямо в терминале Neovim через команду mas start.
 case "$1" in
     *.mas2j)
         if [ "$#" -eq 1 ] && [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
@@ -7,4 +7,5 @@ case "$1" in
         fi
         ;;
 esac
+# Остальные команды передаём без изменений. JDK 21+ нужен только этому процессу.
 exec /usr/libexec/java_home -v '21+' --exec java -jar "$HOME/jason-bin-3.3.3/bin/jason" "$@"
