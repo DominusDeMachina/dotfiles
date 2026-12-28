@@ -42,6 +42,12 @@ end, { desc = "Toggle inline Git diff" })
 
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit Insert mode" })
 vim.keymap.set("n", "<C-c>", ":nohl<CR>", { desc = "Clear search highlighting", silent = true })
+vim.keymap.set("n", "<leader>ch", "<Cmd>nohlsearch<CR>", { desc = "Clear search highlighting" })
+
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+    vim.keymap.set("n", "<C-" .. key .. ">", "<C-w>" .. key, { desc = "Focus window " .. direction })
+end
+
 vim.keymap.set("n", "<leader>li", function()
     local names = vim.tbl_map(function(client) return client.name end, vim.lsp.get_clients({ bufnr = 0 }))
     table.sort(names)
