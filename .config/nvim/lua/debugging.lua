@@ -119,7 +119,8 @@ local function close_panels(session)
     if old.frames then pcall(old.frames.close) end
     if old.scopes then pcall(old.scopes.close) end
     -- Hide the REPL without deleting its output or command history.
-    if visible(old.repl) then dap.repl.close({ mode = "toggle" }) end
+    -- The singleton can get a different window ID after :DapToggleRepl.
+    if old.repl then pcall(dap.repl.close, { mode = "toggle" }) end
 end
 
 local function open_panels(session)
@@ -160,7 +161,7 @@ local function open_panels(session)
 end
 
 dap.listeners.after.scopes.auto_panels = function(session, _, _, request)
-    if session.current_frame and session.current_frame.id == request.frameId then
+    if request and session.current_frame and session.current_frame.id == request.frameId then
         vim.schedule(function() open_panels(session) end)
     end
 end
