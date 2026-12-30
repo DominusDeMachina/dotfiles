@@ -8,6 +8,11 @@ use = "ruudjhuu/f3d-preview"
 rev = "76d115d"
 hash = "6b2008327d65fe374d99f6b6ff007cba"
 
+[[plugin.deps]]
+use = "yazi-rs/plugins:toggle-pane"
+rev = "67cefda"
+hash = "5b2fbef7d1513ce38ff72623a071a5e"
+
 [[flavor.deps]]
 use = "kalidyasin/yazi-flavors:tokyonight-moon"
 rev = "70fe6b4"

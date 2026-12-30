@@ -20,8 +20,8 @@ mouse_events   = [ "click", "scroll", "drag" ]
 [preview]
 wrap            = "no"
 tab_size        = 2
-max_width       = 1000
-max_height      = 1200
+max_width       = 4096
+max_height      = 3072
 cache_dir       = ""
 image_delay     = 30
 image_filter    = "triangle"
@@ -98,6 +98,9 @@ image_bound      = [ 10000, 10000 ]
 suppress_preload = false
 
 [plugin]
+prepend_previewers = [
+	{ url = "local://*.{md,markdown,mdown,mkd,mkdn}", run = "md-graph" },
+]
 fetchers = [
 	# MIME-type
 	{ url = "*/",         run = "mime.dir",    prio = "high", group = "mime" },
