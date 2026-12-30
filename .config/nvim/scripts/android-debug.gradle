@@ -1,0 +1,39 @@
+import groovy.json.JsonOutput
+
+// Не добавляем задачу к buildSrc и подключённым сборкам.
+if (gradle.parent != null) return
+
+def targets = Collections.synchronizedList([])
+gradle.beforeProject { p ->
+    if (p == p.rootProject) {
+        p.tasks.register('nvimAndroidTargets') {
+            doLast {
+                targets.each { resolve ->
+                    println('NVIM_ANDROID ' + JsonOutput.toJson(resolve()))
+                }
+            }
+        }
+    }
+
+    p.pluginManager.withPlugin('com.android.application') {
+        def components = p.extensions.getByName('androidComponents')
+        // Версию SingleArtifact определяет загрузчик самого AGP, без внешнего classpath.
+        def apkType = components.class.classLoader.loadClass('com.android.build.api.artifact.SingleArtifact$APK').INSTANCE
+        components.onVariants(components.selector().all()) { variant ->
+            if (!variant.debuggable) return
+            def apk = variant.artifacts.get(apkType)
+            // Дожидаемся окончательных значений applicationId и пути APK.
+            targets.add({ ->
+                [
+                    projectPath: p.path,
+                    projectDir: p.projectDir.absolutePath,
+                    buildDir: p.layout.buildDirectory.get().asFile.absolutePath,
+                    variant: variant.name,
+                    applicationId: variant.applicationId.get(),
+                    apkDir: apk.get().asFile.absolutePath,
+                    assembleTask: p.absoluteProjectPath('assemble' + variant.name.capitalize())
+                ]
+            })
+        }
+    }
+}

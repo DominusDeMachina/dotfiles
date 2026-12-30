@@ -68,6 +68,18 @@ local function rust_program()
     end)
 end
 
+-- Отдельная цель только для исходников Android. launch.json остаётся в общем списке.
+dap.adapters.android_jvm = function(done, config)
+    require("android_debug").prepare(done, config)
+end
+dap.providers.configs.android = function(buf)
+    local ft = vim.bo[buf].filetype
+    if (ft == "java" or ft == "kotlin") and vim.env.NVIM_JAVA_LSP ~= "jdtls" then
+        return { require("android_debug").config(buf) }
+    end
+    return {}
+end
+
 -- Системный LLDB через xcrun обслуживает Swift и Rust.
 dap.adapters.lldb = { type = "executable", command = "/usr/bin/xcrun", args = { "lldb-dap" } }
 -- SwiftPM, отдельные Swift-файлы и приложения Xcode собираются перед запуском LLDB.
@@ -171,7 +183,8 @@ local function open_panels(session)
         panels = { session = session }
         session.on_close.auto_panels = vim.schedule_wrap(close_panels)
     end
-    local title = session.adapter.hermes and "Hermes" or session.config.type or "Debug"
+    local title = session.adapter.hermes and "Hermes" or session.config.type == "android_jvm" and "Android"
+        or session.config.type or "Debug"
     -- Экранируем проценты в названии, поскольку winbar использует формат statusline.
     local function label(win, name)
         vim.wo[win].winbar = " " .. title:gsub("%%", "%%%%") .. "  /  " .. name
@@ -203,6 +216,19 @@ local function open_panels(session)
         api.nvim_win_call(panels.scopes.win, function()
             sidebar("frames", "Frames", wide and "belowright split" or "rightbelow vsplit")
         end)
+    end
+end
+
+-- Отдельные запросы переменных нужны только Android-адаптеру.
+dap.listeners.before.scopes.android = function(session, err, response, request)
+    if session.config.type ~= "android_jvm" or err or not response or not session.current_frame
+        or session.current_frame.id ~= request.frameId then return end
+    for _, scope in ipairs(response.scopes) do
+        if scope.presentationHint == "locals" then
+            require("android_debug").locals(session, scope, function()
+                if panels and panels.session == session and visible(panels.scopes) then panels.scopes.refresh() end
+            end)
+        end
     end
 end
 
@@ -300,7 +326,7 @@ map("<F5>", function()
     if (jvm or ft == "swift") and vim.bo.modified then
         return vim.notify("Save the file before debugging", vim.log.levels.WARN)
     end
-    if jvm then return require("jvm_debug").start() end
+    if jvm and not require("android_debug").config(0) then return require("jvm_debug").start() end
     dap.continue()
 end, "Start or continue debugging")
 map("<F9>", dap.toggle_breakpoint, "Toggle breakpoint")
@@ -310,6 +336,7 @@ map("<S-F11>", dap.step_out, "Step out")
 -- От Hermes только отсоединяемся, чтобы приложение на устройстве продолжало работать.
 map("<S-F5>", function()
     local session = dap.session()
+    if not session and package.loaded.android_debug and require("android_debug").cancel() then return end
     if session and session.adapter.hermes then return dap.disconnect({ terminateDebuggee = false }) end
     dap.terminate()
 end, "Stop debugging")

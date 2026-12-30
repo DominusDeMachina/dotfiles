@@ -83,6 +83,7 @@ else
     -- Загружаем модули IntelliJ один раз, когда они понадобятся.
     local function load_intellij()
         api.nvim_clear_autocmds({ group = group })
+        require("android_debug").setup_intellij()
         require("intellij-lsp").setup({
             -- Общий сервер для Java и Kotlin. Сохраняем тему, Git и поиск ссылок через grr.
             filetypes = { "java", "kotlin" },
